@@ -441,7 +441,7 @@ function delCust(id){ask('এই কাস্টমার মুছে ফেল
 
 /* ===== কর্মচারী ===== */
 function staffPage(){const t=state.staffTab;
- return dateBar()+`<div class="seg k-staff"><button class="${t==='att'?'on':''}" onclick="go('staff',{staffTab:'att'})">🗓️ হাজিরা</button><button class="${t==='tx'?'on':''}" onclick="go('staff',{staffTab:'tx'})">💸 অগ্রিম ও লেনদেন</button></div>`+(t==='att'?attView():txView())}
+ return dateBar()+`<div class="seg k-staff"><button class="${t==='att'?'on':''}" onclick="go('staff',{staffTab:'att'})">🗓️ হাজিরা</button><button class="${t==='tx'?'on':''}" onclick="go('staff',{staffTab:'tx'})">💸 অগ্রিম ও লেনদেন</button></div>`+(t==='att'?`<button class="btn k-staff sm" style="margin-bottom:12px" onclick="staffSheet('')">➕ নতুন কর্মচারী যোগ করুন</button>`+attView():txView())}
 function attView(){const d=state.date,m=d.slice(0,7);
  const rec=id=>db.att[d+'|'+id]||{};
  const cnt=s=>db.staff.filter(x=>rec(x.id).s===s).length,taken=sum(db.staff,x=>rec(x.id).t||0);
@@ -473,10 +473,10 @@ function takenOp(id,op){const k=state.date+'|'+id,r=db.att[k]||{},cur=r.t||0,a=n
  if(op==='sub'&&a>cur)return toast('আজ নিয়েছে মাত্র '+taka(cur)+', এর বেশি বিয়োগ করা যাবে না','err');
  put(op==='add'?cur+a:cur-a)}
 function setTaken(id,val){const k=state.date+'|'+id,r=db.att[k]||{};r.t=Math.max(0,parseFloat(toLat(val).replace(/,/g,''))||0);if(!r.s&&!r.t&&!r.n)delete db.att[k];else db.att[k]=r;commit('সংরক্ষিত ✔')}
-function staffSheet(id){const s=db.staff.find(x=>x.id===id);
- openSheet('কর্মচারীর তথ্য',`<label>কর্মচারীর নাম</label><input id="st_name" value="${esc(s.name)}"><label>মোবাইল নম্বর</label><input id="st_phone" inputmode="tel" value="${esc(s.phone)}" placeholder="০১৭…"><label>মাসিক বেতন (৳)</label><input id="st_salary" inputmode="decimal" placeholder="০" value="${s.salary||''}">
+function staffSheet(id){const s=id?db.staff.find(x=>x.id===id):{name:'',phone:'',salary:0};
+ openSheet(id?'কর্মচারীর তথ্য':'➕ নতুন কর্মচারী',`<label>কর্মচারীর নাম</label><input id="st_name" value="${esc(s.name)}"><label>মোবাইল নম্বর</label><input id="st_phone" inputmode="tel" value="${esc(s.phone)}" placeholder="০১৭…"><label>মাসিক বেতন (৳)</label><input id="st_salary" inputmode="decimal" placeholder="০" value="${s.salary||''}">
  <div class="btnrow"><button class="btn gray" onclick="closeSheet()">বাতিল</button><button class="btn k-staff" onclick="saveStaff('${id}')">সংরক্ষণ</button></div>`,'k-staff')}
-function saveStaff(id){const n=v('st_name').trim();if(!n)return toast('নাম লিখুন','err');const s=db.staff.find(x=>x.id===id);s.name=n;s.phone=toLat(v('st_phone')).trim();s.salary=Math.max(0,parseFloat(toLat(v('st_salary')).replace(/,/g,''))||0);closeSheet();commit('সংরক্ষিত ✔')}
+function saveStaff(id){const n=v('st_name').trim();if(!n)return toast('নাম লিখুন','err');let s=id?db.staff.find(x=>x.id===id):null;if(!s){s={id:'s'+uid()};db.staff.push(s)}s.name=n;s.phone=toLat(v('st_phone')).trim();s.salary=Math.max(0,parseFloat(toLat(v('st_salary')).replace(/,/g,''))||0);closeSheet();commit('সংরক্ষিত ✔')}
 function staffHistory(id,only){if(only===undefined)only=true;
  const s=db.staff.find(x=>x.id===id),map={},row=d=>map[d]||(map[d]={d,t:0,adv:[],s:''});
  Object.keys(db.att).filter(k=>k.endsWith('|'+id)).forEach(k=>{const d=k.split('|')[0],r=row(d);r.s=db.att[k].s||'';r.t=db.att[k].t||0;r.n=db.att[k].n||''});
