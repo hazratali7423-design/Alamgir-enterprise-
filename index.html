@@ -442,7 +442,7 @@ function delCust(id){ask('এই কাস্টমার মুছে ফেল
 /* ===== কর্মচারী ===== */
 function staffPage(){const t=state.staffTab;
  return dateBar()+`<div class="seg k-staff"><button class="${t==='att'?'on':''}" onclick="go('staff',{staffTab:'att'})">🗓️ হাজিরা</button><button class="${t==='tx'?'on':''}" onclick="go('staff',{staffTab:'tx'})">💸 অগ্রিম ও লেনদেন</button></div>`+(t==='att'?`<button class="btn k-staff sm" style="margin-bottom:12px" onclick="staffSheet('')">➕ নতুন কর্মচারী যোগ করুন</button>`+attView():txView())}
-function attView(){const d=state.date,m=d.slice(0,7);
+function attView(){const d=state.date,m=d.slice(0,7),pdt=new Date(Number(m.slice(0,4)),Number(m.slice(5,7))-2,1),pm=pdt.getFullYear()+'-'+pad(pdt.getMonth()+1),pmName=MONTHS[pdt.getMonth()];
  const rec=id=>db.att[d+'|'+id]||{};
  const cnt=s=>db.staff.filter(x=>rec(x.id).s===s).length,taken=sum(db.staff,x=>rec(x.id).t||0);
  return `<div class="card k-staff stat"><div class="sl">👨‍💼 ${fmtShort(d)} তারিখের হাজিরা</div><div class="minis" style="grid-template-columns:repeat(4,1fr)">
@@ -456,6 +456,7 @@ function attView(){const d=state.date,m=d.slice(0,7);
   <div class="tri" style="margin-top:8px"><button class="btn k-sell sm" onclick="takenOp('${s.id}','add')">➕ যোগ</button><button class="btn k-due sm" onclick="takenOp('${s.id}','sub')">➖ বিয়োগ</button><button class="btn red sm" onclick="takenOp('${s.id}','clear')">🗑 মুছুন</button></div>
   <label>📝 নোট (ঐচ্ছিক)</label><input id="nt_${s.id}" value="${esc(r.n||'')}" placeholder="যেমন: বাজার খরচ, বাসা ভাড়া" onchange="setNote('${s.id}',this.value)">
   <div class="minis"><div class="mini"><b>${bnNum(p,0)}</b>মাসে উপস্থিত</div><div class="mini"><b>${bnNum(a,0)} / ${bnNum(h,0)}</b>অনুপস্থিত / হাফ</div><div class="mini"><b>${taka(t)}</b>মাসে মোট নিল</div></div>
+  <div class="kv" style="margin-top:8px;background:var(--g1);border-radius:10px;padding:8px 10px"><span>📅 গত মাসে (${pmName}) নিল</span><b style="color:var(--due-t)">${taka(salCalc(s,pm).t)}</b></div>
    ${z.sal>0?`<div class="minis" style="margin-top:8px"><div class="mini"><b>${taka(z.sal)}</b>মাসিক বেতন</div><div class="mini"><b>${taka(z.ded)}</b>অনুপস্থিতির কাটা</div><div class="mini"><b>${taka(Math.abs(z.rem))}</b>${z.rem>=0?'বাকি বেতন':'বেশি নিয়েছে'}</div></div>`:`<div class="mut" style="margin-top:8px">মাসিক বেতন দেওয়া নেই। ✏️ চেপে যোগ করুন।</div>`}
   <div style="margin-top:10px"><button class="btn gray sm" onclick="staffHistory('${s.id}')">💸 টাকা নেওয়ার বিবরণ</button></div></div>`}).join('')+
  salSummary(m)+`<div class="note">মাসিক বেতন: প্রতিদিনের বেতন = মাসিক বেতন ÷ ৩০। ১ দিন অনুপস্থিত হলে পুরো দিনের, হাফ বেলায় আধা দিনের বেতন কাটা হয়। বেতনের এই হিসাব শুধু দেখার জন্য; খরচের হিসাবে যায় শুধু “টাকা নিল” অংশ।</div>`+`<div class="note">হাজিরায় “টাকা নিল” অংশটি শ্রমিক খরচ হিসেবে খরচের হিসাবে নিজে থেকেই যোগ হয়। ব্যক্তিগত অগ্রিম আলাদা — “অগ্রিম ও লেনদেন” ট্যাবে।</div>`}
