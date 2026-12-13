@@ -264,7 +264,7 @@ const iceStock=d=>sum(db.ice.filter(i=>i.date<=d),i=>i.type==='in'?i.qty:-i.qty)
 /* ===== অবস্থা ও নেভিগেশন ===== */
 const state={page:'home',date:todayStr(),txnTab:'buy',staffTab:'att',repTab:'day',repDate:todayStr(),repMonth:todayStr().slice(0,7),repYear:todayStr().slice(0,4),custQ:'',lastFrom:''};
 const NAV=[['home','🏠','হোম'],['txn','🐟','লেনদেন'],['baki','💰','বাকি খাতা'],['staff','👨‍💼','কর্মচারী'],['report','📊','রিপোর্ট']];
-const NAVMAP={ice:'home',expense:'home',profile:'home',deposit:'home'};
+const NAVMAP={ice:'home',expense:'home',profile:'home',deposit:'home',bakilist:'baki'};
 function go(p,o){Object.assign(state,o||{});state.page=p;render();window.scrollTo(0,0)}
 function setDate(d){if(d){state.date=d;render()}}
 function shiftDate(n){state.date=addDays(state.date,n);render()}
@@ -272,7 +272,7 @@ function commit(m){save();render();if(m)toast(m)}
 function render(){
  const y=window.scrollY;
  $('#shopName').textContent=db.profile.shop||'মেসার্স আলমগীর এন্টারপ্রাইজ';
- const P={home:homePage,txn:txnPage,baki:bakiPage,staff:staffPage,report:reportPage,ice:icePage,expense:expensePage,profile:profilePage,deposit:depositPage};
+ const P={home:homePage,txn:txnPage,baki:bakiPage,staff:staffPage,report:reportPage,ice:icePage,expense:expensePage,profile:profilePage,deposit:depositPage,bakilist:bakiListPage};
  $('#app').innerHTML=P[state.page]();
  const cur=NAVMAP[state.page]||state.page;
  $('#nav').innerHTML=NAV.map(n=>`<button class="${n[0]===cur?'on':''}" onclick="go('${n[0]}')"><span class="ic">${n[1]}</span>${n[2]}</button>`).join('');
@@ -393,7 +393,7 @@ function bakiPage(){
  const tot=totalBaki(d),due=sum(db.customers,c=>custStats(c.id,d).due),pay=sum(db.customers,c=>custStats(c.id,d).pay);
  return dateBar()+`<div class="k-due"><div class="card stat"><div class="sl">💰 ${fmtShort(d)} পর্যন্ত মোট বাকি</div><div class="sv">${taka(tot)}</div>
  <div class="minis"><div class="mini"><b>${taka(due)}</b>মোট বাকি দেওয়া</div><div class="mini"><b>${taka(pay)}</b>মোট জমা</div><div class="mini"><b>${bnNum(db.customers.filter(c=>custStats(c.id,d).bal>0.004).length,0)} জন</b>বাকিদার</div></div></div>
- <button class="btn" onclick="custSheet()">➕ নতুন কাস্টমার যোগ করুন</button>
+ <button class="btn" onclick="custSheet()">➕ নতুন কাস্টমার যোগ করুন</button><div style="height:8px"></div><button class="btn gold" onclick="go('bakilist')">📋 বাকিদারের তালিকা (সাপ্তাহিক · মাসিক · বাৎসরিক)</button>
  <label>খুঁজুন</label><input id="cq" placeholder="নাম বা ফোন নম্বর" value="${esc(state.custQ)}" oninput="state.custQ=this.value;clearTimeout(window._cq);window._cq=setTimeout(()=>{render();const e=document.getElementById('cq');e.focus();e.setSelectionRange(e.value.length,e.value.length)},350)">
  <div style="height:12px"></div>
  ${cs.length?cs.map(({c,s})=>custCard(c,s)).join(''):'<div class="card empty">কোনো কাস্টমার নেই।<br>“নতুন কাস্টমার যোগ করুন” চাপুন, অথবা মাছ বিক্রির সময় যোগ করুন।</div>'}</div>`}
@@ -456,12 +456,20 @@ function attView(){const d=state.date,m=d.slice(0,7),pdt=new Date(Number(m.slice
   <div class="tri" style="margin-top:8px"><button class="btn k-sell sm" onclick="takenOp('${s.id}','add')">➕ যোগ</button><button class="btn k-due sm" onclick="takenOp('${s.id}','sub')">➖ বিয়োগ</button><button class="btn red sm" onclick="takenOp('${s.id}','clear')">🗑 মুছুন</button></div>
   <label>📝 নোট (ঐচ্ছিক)</label><input id="nt_${s.id}" value="${esc(r.n||'')}" placeholder="যেমন: বাজার খরচ, বাসা ভাড়া" onchange="setNote('${s.id}',this.value)">
   <div class="minis"><div class="mini"><b>${bnNum(p,0)}</b>মাসে উপস্থিত</div><div class="mini"><b>${bnNum(a,0)} / ${bnNum(h,0)}</b>অনুপস্থিত / হাফ</div><div class="mini"><b>${taka(t)}</b>মাসে মোট নিল</div></div>
+  ${z.sal>0&&z.rem<-0.004?`<div style="margin-top:8px;background:#C0453A;color:#fff;border-radius:12px;padding:10px 12px;font-weight:700">⚠️ বেতনের চেয়ে বেশি নিয়েছে: ${taka(-z.rem)}<div style="font-weight:500;font-size:13px">প্রাপ্য ${taka(z.pay)} · নিয়েছে ${taka(z.t)}</div></div>`:''}
   <div class="kv" style="margin-top:8px;background:var(--g1);border-radius:10px;padding:8px 10px"><span>📅 গত মাসে (${pmName}) নিল</span><b style="color:var(--due-t)">${taka(salCalc(s,pm).t)}</b></div>
-   ${z.sal>0?`<div class="minis" style="margin-top:8px"><div class="mini"><b>${taka(z.sal)}</b>মাসিক বেতন</div><div class="mini"><b>${taka(z.ded)}</b>অনুপস্থিতির কাটা</div><div class="mini"><b>${taka(Math.abs(z.rem))}</b>${z.rem>=0?'বাকি বেতন':'বেশি নিয়েছে'}</div></div>`:`<div class="mut" style="margin-top:8px">মাসিক বেতন দেওয়া নেই। ✏️ চেপে যোগ করুন।</div>`}
+   ${z.sal>0?`<div class="minis" style="margin-top:8px"><div class="mini"><b>${taka(z.sal)}</b>মাসিক বেতন</div><div class="mini"><b>${taka(z.ded)}</b>অনুপস্থিতির কাটা</div><div class="mini"><b style="${z.rem<0?'color:var(--exp-t)':''}">${taka(Math.abs(z.rem))}</b>${z.rem>=0?'বাকি বেতন':'বেশি নিয়েছে'}</div></div>`:`<div class="mut" style="margin-top:8px">মাসিক বেতন দেওয়া নেই। ✏️ চেপে যোগ করুন।</div>`}
   <div style="margin-top:10px"><button class="btn gray sm" onclick="staffHistory('${s.id}')">💸 টাকা নেওয়ার বিবরণ</button></div></div>`}).join('')+
- salSummary(m)+`<div class="note">মাসিক বেতন: প্রতিদিনের বেতন = মাসিক বেতন ÷ ৩০। ১ দিন অনুপস্থিত হলে পুরো দিনের, হাফ বেলায় আধা দিনের বেতন কাটা হয়। বেতনের এই হিসাব শুধু দেখার জন্য; খরচের হিসাবে যায় শুধু “টাকা নিল” অংশ।</div>`+`<div class="note">হাজিরায় “টাকা নিল” অংশটি শ্রমিক খরচ হিসেবে খরচের হিসাবে নিজে থেকেই যোগ হয়। ব্যক্তিগত অগ্রিম আলাদা — “অগ্রিম ও লেনদেন” ট্যাবে।</div>`}
+ salSummary(m)+excessCard(m,pm,pmName)+`<div class="note">মাসিক বেতন: প্রতিদিনের বেতন = মাসিক বেতন ÷ ৩০। ১ দিন অনুপস্থিত হলে পুরো দিনের, হাফ বেলায় আধা দিনের বেতন কাটা হয়। বেতনের এই হিসাব শুধু দেখার জন্য; খরচের হিসাবে যায় শুধু “টাকা নিল” অংশ।</div>`+`<div class="note">হাজিরায় “টাকা নিল” অংশটি শ্রমিক খরচ হিসেবে খরচের হিসাবে নিজে থেকেই যোগ হয়। ব্যক্তিগত অগ্রিম আলাদা — “অগ্রিম ও লেনদেন” ট্যাবে।</div>`}
 function salCalc(s,m){let p=0,a=0,h=0,t=0;for(const k in db.att){if(k.startsWith(m)&&k.endsWith('|'+s.id)){const z=db.att[k];if(z.s==='p')p++;if(z.s==='a')a++;if(z.s==='h')h++;t+=z.t||0}}
  const sal=Number(s.salary)||0,ded=Math.round(sal/30*(a+h/2)),pay=sal-ded;return{p,a,h,t,sal,ded,pay,rem:pay-t}}
+function excessCard(m,pm,pmName){const prev=state.exM==='prev',sel=prev?pm:m,nm=prev?pmName:MONTHS[Number(m.slice(5,7))-1];
+ const L=db.staff.map(s=>({s,z:salCalc(s,sel)})),over=L.filter(x=>x.z.sal>0&&x.z.rem<-0.004).sort((a,b)=>a.z.rem-b.z.rem),noSal=L.filter(x=>!(x.z.sal>0));
+ return `<div class="card k-exp"><h3 class="sec">⚠️ মাসে কে কত টাকা বেশি নিল</h3>
+ <div class="chips"><button class="chip" style="${prev?'':'background:var(--g2)'}" onclick="state.exM='cur';render()">এই মাস (${MONTHS[Number(m.slice(5,7))-1]})</button><button class="chip" style="${prev?'background:var(--g2)':''}" onclick="state.exM='prev';render()">গত মাস (${pmName})</button></div>
+ ${over.length?over.map(({s,z})=>`<div class="item"><div class="grow"><b>${esc(s.name)}</b><div class="mut">প্রাপ্য বেতন ${taka(z.pay)} · নিয়েছে ${taka(z.t)}</div></div><div class="amt" style="color:var(--exp-t)">বেশি ${taka(-z.rem)}</div></div>`).join('')+`<div class="kv tot"><span>${nm} মাসে মোট বেশি নেওয়া</span><b style="color:var(--exp-t)">${taka(sum(over,x=>-x.z.rem))}</b></div>`:`<div class="empty">✅ ${nm} মাসে কেউ বেতনের চেয়ে বেশি নেয়নি</div>`}
+ ${noSal.length?`<div class="note">বেতন দেওয়া নেই: ${noSal.map(x=>esc(x.s.name)).join(', ')} — ✏️ চেপে বেতন যোগ করলে এদের হিসাবও আসবে।</div>`:''}
+ <div class="note">প্রাপ্য বেতন = মাসিক বেতন − অনুপস্থিতির কাটা। নিয়েছে = হাজিরায় নেওয়া টাকা।</div></div>`}
 function salSummary(m){const L=db.staff.map(s=>({s,z:salCalc(s,m)})).filter(x=>x.z.sal>0);if(!L.length)return'';
  const T=k=>sum(L,x=>x.z[k]),rem=T('rem');
  return`<div class="card k-staff"><h3 class="sec">📋 ${MONTHS[Number(m.slice(5,7))-1]} ${bnd(m.slice(0,4))} — বেতনের হিসাব</h3><div class="scroll"><table class="tbl"><tr><th>নাম</th><th>বেতন</th><th>কাটা</th><th>নিয়েছে</th><th>বাকি</th></tr>${L.map(({s,z})=>`<tr><td>${esc(s.name)}</td><td>${taka(z.sal)}</td><td>${taka(z.ded)}</td><td>${taka(z.t)}</td><td><b>${z.rem<0?'−':''}${taka(Math.abs(z.rem))}</b></td></tr>`).join('')}<tr><td><b>মোট</b></td><td><b>${taka(T('sal'))}</b></td><td><b>${taka(T('ded'))}</b></td><td><b>${taka(T('t'))}</b></td><td><b>${rem<0?'−':''}${taka(Math.abs(rem))}</b></td></tr></table></div></div>`}
@@ -679,12 +687,35 @@ function repShift(n){const t=state.repTab;
  else if(t==='year')state.repYear=String(Number(state.repYear)+n);
  else{const[y,m]=state.repMonth.split('-').map(Number);const d=new Date(y,m-1+n,1);state.repMonth=d.getFullYear()+'-'+pad(d.getMonth()+1)}render()}
 function bakiEntries(from,to){const L=[];
- db.fish.forEach(x=>{if(x.type==='sell'&&x.date>=from&&x.date<=to){const du=x.kg*x.rate-x.received;if(du>0.004)L.push({d:x.date,name:custName(x.custId)||'নাম নেই',amt:du,note:'মাছ বিক্রি (মোট '+taka(x.kg*x.rate)+(x.received>0?', নগদ '+taka(x.received):'')+')'})}});
- db.ledger.forEach(l=>{if(l.type==='due'&&l.date>=from&&l.date<=to)L.push({d:l.date,name:custName(l.custId)||'নাম নেই',amt:l.amount,note:'বাকি লেখা'+(l.note?' · '+l.note:'')})});
+ db.fish.forEach(x=>{if(x.type==='sell'&&x.date>=from&&x.date<=to){const du=x.kg*x.rate-x.received;if(du>0.004)L.push({d:x.date,cid:x.custId,name:custName(x.custId)||'নাম নেই',amt:du,note:'মাছ বিক্রি (মোট '+taka(x.kg*x.rate)+(x.received>0?', নগদ '+taka(x.received):'')+')'})}});
+ db.ledger.forEach(l=>{if(l.type==='due'&&l.date>=from&&l.date<=to)L.push({d:l.date,cid:l.custId,name:custName(l.custId)||'নাম নেই',amt:l.amount,note:'বাকি লেখা'+(l.note?' · '+l.note:'')})});
  return L.sort((a,b)=>b.d.localeCompare(a.d))}
 function bakiBlock(from,to){const L=bakiEntries(from,to),single=from===to;
  return `<div class="kv"><span>📒 বাকি রেখেছি (মোট)</span><b style="color:var(--due-t)">${taka(sum(L,x=>x.amt))}</b></div>`+
  (L.length?L.map(x=>`<div class="item" style="padding:8px 0 8px 12px"><div class="grow"><b>${esc(x.name)}</b><div class="mut">${single?'':fmtShort(x.d)+' · '}${esc(x.note)}</div></div><div class="amt" style="color:var(--due-t)">${taka(x.amt)}</div></div>`).join(''):'<div class="mut" style="padding:6px 0 8px 12px">এই সময়ে কোনো বাকি এন্ট্রি নেই</div>')}
+/* ===== বাকিদারের তালিকা: যারা বাকি নিল এবং এখনও পরিশোধ করেনি ===== */
+function blRange(t,ref){const d=parse(ref);
+ if(t==='week'){const f=addDays(ref,-((d.getDay()+1)%7)),to=addDays(f,6);return{from:f,to,label:fmtShort(f)+' থেকে '+fmtDate(to)}}
+ if(t==='month'){const m=ref.slice(0,7),y=d.getFullYear();return{from:m+'-01',to:m+'-'+pad(new Date(y,d.getMonth()+1,0).getDate()),label:MONTHS[d.getMonth()]+' '+bnd(y)}}
+ const y=d.getFullYear();return{from:y+'-01-01',to:y+'-12-31',label:bnd(y)+' সাল'}}
+function blShift(n){const t=state.blTab||'week',ref=state.blDate||todayStr();
+ if(t==='week')state.blDate=addDays(ref,7*n);
+ else{const d=parse(ref);d.setDate(1);if(t==='month')d.setMonth(d.getMonth()+n);else d.setFullYear(d.getFullYear()+n);state.blDate=ymd(d)}render()}
+function bakiListPage(){const t=state.blTab||'week',ref=state.blDate||todayStr(),R=blRange(t,ref);
+ const E=bakiEntries(R.from,R.to).filter(e=>e.cid),by={};E.forEach(e=>{(by[e.cid]=by[e.cid]||{taken:0,list:[]});by[e.cid].taken+=e.amt;by[e.cid].list.push(e)});
+ const all=Object.keys(by).map(id=>{const c=db.customers.find(x=>x.id===id);return c?{c,st:custStats(id,'9999-12-31'),by:by[id],paid:sum(db.ledger.filter(l=>l.custId===id&&l.type==='pay'&&l.date>=R.from&&l.date<=R.to),l=>l.amount)}:null}).filter(Boolean);
+ const rows=all.filter(x=>x.st.bal>0.004).sort((a,b)=>b.st.bal-a.st.bal),cleared=all.length-rows.length;
+ const seg=[['week','সাপ্তাহিক'],['month','মাসিক'],['year','বাৎসরিক']];
+ return `<div class="backbar k-due"><button onclick="go('baki')">‹ বাকি খাতা</button><h2>📋 বাকিদারের তালিকা</h2></div>
+ <div class="seg k-due">${seg.map(x=>`<button class="${t===x[0]?'on':''}" onclick="state.blTab='${x[0]}';render()">${x[1]}</button>`).join('')}</div>
+ <div class="datebar"><button class="nb" onclick="blShift(-1)">‹</button><div class="dpick"><span>${R.label}</span></div><button class="nb" onclick="blShift(1)">›</button></div>
+ <div class="k-due"><div class="card stat"><div class="sl">এই সময়ে যারা বাকি নিয়েছে ও এখনও দেয়নি</div><div class="minis"><div class="mini"><b>${bnNum(rows.length,0)} জন</b>বাকিদার</div><div class="mini"><b>${taka(sum(rows,x=>x.by.taken))}</b>এই সময়ে বাকি</div><div class="mini"><b>${taka(sum(rows,x=>x.st.bal))}</b>বর্তমান পাওনা</div></div>
+ ${cleared?`<div class="note">✅ ${bnNum(cleared,0)} জন পুরো টাকা দিয়ে দিয়েছে, তাই তালিকায় নেই।</div>`:''}</div>
+ ${rows.length?rows.map(({c,st,by,paid})=>`<div class="card"><div class="shead"><div class="avatar">${esc(c.name.trim().charAt(0)||'?')}</div><div class="grow"><b style="font-size:18px">${esc(c.name)}</b><div class="mut">${c.phone?bnd(esc(c.phone)):'ফোন নম্বর নেই'}</div></div><div style="text-align:right"><div class="mut">বর্তমান পাওনা</div><div class="sv" style="font-size:22px">${taka(st.bal)}</div></div></div>
+ <div class="minis" style="grid-template-columns:1fr 1fr"><div class="mini"><b>${taka(by.taken)}</b>এই সময়ে বাকি নিল</div><div class="mini"><b>${taka(paid)}</b>এই সময়ে জমা দিল</div></div>
+ ${by.list.map(x=>`<div class="item" style="padding:8px 0"><div class="grow"><div class="mut">${fmtShort(x.d)} · ${esc(x.note)}</div></div><div class="amt" style="color:var(--due-t)">${taka(x.amt)}</div></div>`).join('')}
+ <div class="btnrow" style="margin-top:8px">${c.phone?`<a class="btn line k-buy sm" href="tel:${esc(c.phone)}">📞 কল</a><a class="btn line k-sell sm" href="${smsLink(c,Math.max(st.bal,0))}">💬 SMS</a>`:`<button class="btn line k-buy sm off" onclick="toast('আগে ফোন নম্বর যোগ করুন','err')">📞 কল</button><button class="btn line k-sell sm off" onclick="toast('আগে ফোন নম্বর যোগ করুন','err')">💬 SMS</button>`}</div>
+ <div style="margin-top:8px"><button class="btn k-sell sm" onclick="paySheet('${c.id}')">⬇ পেমেন্ট নিন</button></div></div>`).join(''):'<div class="card empty">এই সময়ে বাকি নেওয়া কেউ বাকি নেই 🎉</div>'}</div>`}
 function reportPage(){const t=state.repTab,r=repRange(),c=calc(r.from,r.to),multi=t!=='day';
  const names={};db.fish.filter(x=>x.date>=r.from&&x.date<=r.to).forEach(x=>{const n=names[x.name]||(names[x.name]={bk:0,ba:0,sk:0,sa:0});if(x.type==='buy'){n.bk+=x.kg;n.ba+=x.kg*x.rate}else{n.sk+=x.kg;n.sa+=x.kg*x.rate}});
  let days='';if(t==='year'){days=yearRows(r)}else if(multi){const list=[];for(let d=r.from;d<=r.to;d=addDays(d,1)){const k=calc(d,d);if(k.sell||k.buy||k.cost||k.iceSellAmt)list.push({d,k})}
